@@ -138,10 +138,10 @@ def gen_fig2_tiny_v2_confirmatory() -> None:
     w, h = 780, 380
     parts = [_svg_header(w, h, "Tiny ImageNet-200 v2 10-seed confirmatory results")]
     parts.append(
-        '<text x="32" y="26" class="title">Tiny ImageNet-200 v2 Confirmatory (10 Unseen Seeds 100..109, Pre-Registered LR=2e-3)</text>\n'
+        '<text x="32" y="26" class="title">Tiny ImageNet-200 v2 Confirmatory (10 Unseen Seeds 100..109, Fixed LR=2e-3)</text>\n'
     )
     parts.append(
-        '<text x="32" y="44" class="subtitle">M2 Norm-Matched wins Top-1 (9/10, p_sign=0.0215); EchoMuon wins Val Loss (9/10, p=0.0210); Muon-Gate fails to replicate (p=0.485)</text>\n'
+        '<text x="32" y="44" class="subtitle">M2 wins 9/10 vs Muon (p_sign=0.0215; M2-Gate p=0.476); EchoMuon lowest loss (p=0.0210); Gate vs Muon p=0.485</text>\n'
     )
 
     # Panel A: Top-1 Accuracy (44.0 to 45.3)
@@ -208,7 +208,7 @@ def gen_fig3_ablation_2x3() -> None:
 
     parts = [_svg_header(w, h, "Tiny ImageNet 2x3 Spectral Ablation Rank Collapse")]
     parts.append(
-        '<text x="24" y="26" class="title">2x3 Spectral Ablation on Tiny ImageNet-200 (Paired Unseen Seeds 100..104)</text>\n'
+        '<text x="24" y="26" class="title">5-Variant Spectral Schedule &amp; Power Ablation on Tiny ImageNet-200 (Seeds 100..104)</text>\n'
     )
     parts.append(
         '<text x="24" y="44" class="subtitle">Empirical accuracy reproduces M1 rank-collapse ordering: Const 0.5 (44.52%) >> Const 1.0 s^3 (38.72%) >> Const 1.0 s^5 (35.53%)</text>\n'
@@ -264,7 +264,7 @@ def gen_fig4_llm_lr_and_horizon() -> None:
         '<text x="28" y="26" class="title">Llama-22M (FP8 Train, Clean BF16 Eval): LR Tuning Dominance &amp; Horizon Decay</text>\n'
     )
     parts.append(
-        '<text x="28" y="44" class="subtitle">LR tuning yields -0.140 nat (1e-3 -> 6e-3); EchoMuon early edge (-0.0041 nat at 6 tok/param) vanishes at 20 tok/param</text>\n'
+        '<text x="28" y="44" class="subtitle">v1 LR sweep yields -0.140 nat (1e-3 -> 8e-3); v2 EchoMuon edge at 6 tok/param (s=42) reverses at 20 tok/param (s=101..103)</text>\n'
     )
 
     # Panel A

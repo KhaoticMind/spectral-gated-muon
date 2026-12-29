@@ -11,7 +11,7 @@
 </style>
 <rect width="780" height="380" fill="#ffffff" rx="6"/>
 <text x="28" y="26" class="title">Llama-22M (FP8 Train, Clean BF16 Eval): LR Tuning Dominance &amp; Horizon Decay</text>
-<text x="28" y="44" class="subtitle">LR tuning yields -0.140 nat (1e-3 -> 6e-3); EchoMuon early edge (-0.0041 nat at 6 tok/param) vanishes at 20 tok/param</text>
+<text x="28" y="44" class="subtitle">v1 LR sweep yields -0.140 nat (1e-3 -> 8e-3); v2 EchoMuon edge at 6 tok/param (s=42) reverses at 20 tok/param (s=101..103)</text>
 <text x="226.5" y="66" text-anchor="middle" class="axis" style="font-weight:700">A. Exploratory LR Sweep (2k Steps = 6 tok/param)</text>
 <line x1="64" y1="295.2" x2="389" y2="295.2" class="grid"/>
 <text x="57" y="298.7" text-anchor="end" class="tick">3.38</text>

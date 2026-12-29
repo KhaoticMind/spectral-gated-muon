@@ -10,7 +10,7 @@
   .spine { stroke: #64748b; stroke-width: 1.2; }
 </style>
 <rect width="760" height="360" fill="#ffffff" rx="6"/>
-<text x="24" y="26" class="title">2x3 Spectral Ablation on Tiny ImageNet-200 (Paired Unseen Seeds 100..104)</text>
+<text x="24" y="26" class="title">5-Variant Spectral Schedule &amp; Power Ablation on Tiny ImageNet-200 (Seeds 100..104)</text>
 <text x="24" y="44" class="subtitle">Empirical accuracy reproduces M1 rank-collapse ordering: Const 0.5 (44.52%) >> Const 1.0 s^3 (38.72%) >> Const 1.0 s^5 (35.53%)</text>
 <line x1="205.0" y1="66" x2="205.0" y2="324" class="grid"/>
 <text x="205.0" y="342" text-anchor="middle" class="tick">34%</text>

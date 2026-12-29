@@ -10,8 +10,8 @@
   .spine { stroke: #64748b; stroke-width: 1.2; }
 </style>
 <rect width="780" height="380" fill="#ffffff" rx="6"/>
-<text x="32" y="26" class="title">Tiny ImageNet-200 v2 Confirmatory (10 Unseen Seeds 100..109, Pre-Registered LR=2e-3)</text>
-<text x="32" y="44" class="subtitle">M2 Norm-Matched wins Top-1 (9/10, p_sign=0.0215); EchoMuon wins Val Loss (9/10, p=0.0210); Muon-Gate fails to replicate (p=0.485)</text>
+<text x="32" y="26" class="title">Tiny ImageNet-200 v2 Confirmatory (10 Unseen Seeds 100..109, Fixed LR=2e-3)</text>
+<text x="32" y="44" class="subtitle">M2 wins 9/10 vs Muon (p_sign=0.0215; M2-Gate p=0.476); EchoMuon lowest loss (p=0.0210); Gate vs Muon p=0.485</text>
 <text x="219.0" y="68" text-anchor="middle" class="axis" style="font-weight:700">A. Validation Top-1 Accuracy (%) — Higher is Better</text>
 <line x1="64" y1="307.0" x2="374" y2="307.0" class="grid"/>
 <text x="57" y="310.5" text-anchor="end" class="tick">44.20</text>

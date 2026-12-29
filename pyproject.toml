@@ -1,12 +1,12 @@
 [project]
 name = "spectral-muon"
 version = "0.1.0"
-description = "Spectral-Gated Muon: Zero-Extra-VRAM Spectral Pre-Filtering, Mechanistic Diagnostics (M1/M2), and Reproducible Benchmarks"
+description = "Spectral-Gated Muon: Zero-Extra-State Spectral Pre-Filtering, Mechanistic Diagnostics (M1/M2), and Reproducible Benchmarks"
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.11"
 dependencies = [
-    "torch>=2.6.0",
+    "torch>=2.10.0",
 ]
 
 [project.optional-dependencies]
