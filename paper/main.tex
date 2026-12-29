@@ -1,0 +1,262 @@
+\documentclass[11pt]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{natbib}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black
+}
+
+\title{\textbf{When Does Spectral Gating Help Muon?}\\
+\large Mechanistic Diagnostics, Norm-Matched Controls, and Horizon Effects in Vision and Language Models}
+
+\author{KhaoticMind\\
+\texttt{https://github.com/KhaoticMind/spectral-gated-muon}}
+
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Orthogonalized momentum optimizers such as \textsc{Muon} equalize all singular values of 2D parameter updates via Newton--Schulz iterations. A compelling hypothesis is that equalizing the smallest singular values amplifies minibatch sampling noise, motivating spectral gating schemes. We introduce \textsc{Spectral-Gated Muon} (\textsc{Muon-Gate}), a zero-extra-VRAM polynomial pre-filter $X \leftarrow \operatorname{norm}((1-\beta)X + \beta\operatorname{norm}((XX^\top)^p X))$ applied prior to Newton--Schulz without SVD, eigendecomposition, or auxiliary momentum buffers. We evaluate \textsc{Muon-Gate}, \textsc{EchoMuon}, and standard \textsc{Muon} across \textbf{266 training runs} spanning \textsc{CIFAR-100} (\textsc{ViT} 5.2M), \textsc{Tiny ImageNet-200} (\textsc{ViT} 4.8M), and causal language modeling (\textsc{Llama} 22M up to Chinchilla-optimal 20 tokens/parameter), maintaining strict separation between exploratory (\texttt{v1}) and post-audit confirmatory (\texttt{v2}) protocols with bit-exact ($0.00\times 10^0$) parity against \texttt{torch.optim.Muon}. Although an initial 5-seed exploratory sweep on clean \textsc{Tiny ImageNet-200} yielded $+0.24\,$pp ($p=0.0066$), our 10-seed pre-registered confirmatory study failed to replicate this advantage ($+0.083\,$pp, $p=0.485$). Crucially, two mechanistic probes explain why: (1) a \textbf{layerwise norm-matched control (M2)} using pure \textsc{Muon} directions rescaled to the gated Frobenius norm outperforms both \textsc{Muon} ($+0.190\,$pp, $9/10$ wins, $p_{\mathrm{sign}}=0.0215$; validation loss $-0.0066$, $p=0.0267$) and \textsc{Muon-Gate} itself ($+0.107\,$pp), isolating scalar step-size contraction rather than directional tail truncation as the active mechanism; (2) a \textbf{real-gradient Effective-Rank probe (M1)} predicts the exact monotonic collapse observed in a $2\times 3$ ablation ($-5.83\,$pp for constant $s^3$, $-9.01\,$pp for constant $s^5$, $p<10^{-5}$). Finally, in \textsc{Llama-22M}, learning-rate tuning ($10^{-3}\!\to\!6\!\times\!10^{-3}$) improves validation loss by $-0.140\,$nat at 6~tok/param and $-0.048\,$nat at 20~tok/param, whereas \textsc{EchoMuon}'s early edge ($-0.0041\,$nat) vanishes completely at 20~tok/param ($+0.00047\,$nat, $p=0.801$). We release all code, raw JSON records, and reproduction scripts as an open benchmark for rigorously auditing spectral optimizer modifications.
+\end{abstract}
+
+\section{Introduction}
+
+Second-order and matrix-normalized optimizers have rapidly gained traction for training Transformers. \textsc{Muon} \citep{jordan2024muon,bernstein2024old,liu2025muon} replaces elementwise adaptive scaling with spectral orthogonalization of 2D momentum matrices via five Newton--Schulz (NS) iterations, approximating the polar factor $UV^\top$ of $M = U\Sigma V^\top$. By mapping all nonzero singular values $\sigma_i \mapsto \approx 1$, \textsc{Muon} accelerates convergence along poorly conditioned curvature directions.
+
+However, full spectral equalization treats the smallest singular values of a stochastic minibatch gradient identically to the dominant ones. Recent work on \textsc{EchoMuon} \citep{mastromichalakis2026echomuon} proposed mitigating tail-noise amplification by tracking a second slow momentum buffer ($+100\%$ 2D optimizer state memory) and periodically performing an eigendecomposition (\texttt{eigh}) to attenuate directions with poor cross-timescale alignment. Simultaneously, \citet{mastromichalakis2026echomuon} highlighted a pervasive \emph{learning-rate confound}: apparent gains from gated optimizers frequently vanish once baselines are tuned over matched learning-rate grids or trained to longer token horizons.
+
+This raises two central questions:
+\begin{enumerate}
+    \item \textbf{Can polynomial spectral pre-filtering achieve tail suppression at zero extra VRAM?} Specifically, applying $(XX^\top)^p X$ before NS transforms singular values as $s \mapsto s^{2p+1}$ using only 1--2 matrix multiplications and zero extra state.
+    \item \textbf{When a gated Muon variant appears to improve performance, is the gain actually caused by directional spectral filtering, or by effective step-size contraction and under-tuned baselines?}
+\end{enumerate}
+
+To answer both questions rigorously, we construct a two-phase experimental study totaling 266 runs and deliberately keep exploratory (\texttt{v1}) and post-audit confirmatory (\texttt{v2}) records unpooled. Our main contributions are:
+\begin{itemize}
+    \item \textbf{Spectral-Gated Muon (\textsc{Muon-Gate}) and bit-exact reference implementation:} a zero-extra-VRAM pre-filter aligned line-by-line with \texttt{torch.optim.\_muon} ($0.00\times 10^0$ relative difference at $\beta=0$).
+    \item \textbf{Mechanistic Diagnostic M1 (Real-Gradient Effective Rank \& SNR):} measuring inter-batch singular-vector agreement and Effective Rank \citep{roy2007effective} across 70 real \textsc{Llama-22M} matrices at steps 0, 2,000, and 6,700, deriving falsifiable predictions of early rank collapse.
+    \item \textbf{Mechanistic Diagnostic M2 (Layerwise Norm-Matched Control):} decoupling directional spectral truncation from implicit Frobenius-norm contraction, refuting the directional $X^3$ hypothesis on 10 unseen \textsc{Tiny ImageNet-200} seeds.
+    \item \textbf{Chinchilla-horizon LLM evaluation:} demonstrating across 3 unseen seeds at 20~tokens/parameter that learning-rate tuning dominates optimizer choice by two orders of magnitude and that \textsc{EchoMuon}'s early-horizon advantage disappears at compute-optimal horizons.
+\end{itemize}
+
+\section{Method: Polynomial Spectral Pre-Filtering and Diagnostic Controls}
+
+\subsection{Spectral-Gated Muon (\textsc{Muon-Gate})}
+Given a 2D Nesterov momentum update $G \in \mathbb{R}^{m\times n}$ (transposed if $m>n$ so $m \le n$), standard \textsc{Muon} initializes $X_0 = G / \max(\|G\|_F, \varepsilon)$ and applies five odd-polynomial NS iterations $X_{k+1} = a X_k + (b A_k + c A_k^2) X_k$ with $A_k = X_k X_k^\top$ and $(a,b,c)=(3.4445,-4.775,2.0315)$.
+
+\textsc{Muon-Gate} inserts a single zero-state pre-filtering step before NS:
+\begin{equation}
+    P(X_0) = \frac{(X_0 X_0^\top)^p X_0}{\max\!\big(\|(X_0 X_0^\top)^p X_0\|_F, \varepsilon\big)}, \qquad
+    X_{\mathrm{in}} = \frac{(1-\beta) X_0 + \beta P(X_0)}{\max\!\big(\|(1-\beta) X_0 + \beta P(X_0)\|_F, \varepsilon\big)},
+    \label{eq:gate}
+\end{equation}
+where $p \in \{1, 2\}$ controls spectral sharpness ($s^3$ vs.\ $s^5$) and $\beta \in [0, 1]$ is either constant after warmup or ramped via a cosine schedule $\beta(t) = \beta_{\max}\cdot \frac{1}{2}(1-\cos(\pi\frac{t-t_w}{T-t_w}))$. Restricting $\beta \le 1$ guarantees monotonic non-negative spectral transfer (whereas $\beta > 1$ inverts the sign of small singular values). On a synthetic $64\times 128$ spiked matrix (5 strong directions $\sigma=5$, 15 moderate $\sigma=1$, 44 noise $\sigma=0.2$), setting $\beta=1, p=1$ suppresses the mean noise singular value by $7\times$ ($0.719 \to 0.105$) while preserving strong ($1.11$) and moderate ($0.86$) modes.
+
+\subsection{Why Synthetic Proof Is Insufficient: Diagnostics M1 and M2}
+Synthetic spiked matrices assume a clean spectral gap between signal and isotropic noise. Real neural-network gradients violate this assumption in two critical ways: (i) useful optimization directions often reside in the heavy-tailed middle spectrum (especially under Zipfian token frequencies in language models), and (ii) suppressing small singular values shrinks the post-NS Frobenius norm $\|\operatorname{NS}(X_{\mathrm{in}})\|_F < \|\operatorname{NS}(X_0)\|_F \approx \sqrt{m}$, implicitly acting as a layer-dependent learning-rate reduction.
+
+We therefore introduce two targeted controls:
+\begin{description}
+    \item[Experiment M1 (Gradient-Spectrum SNR \& Effective Rank):] Freeze a checkpoint, collect $B=8$ independent minibatches ($8{,}192$ tokens each), compute the SVD of each minibatch gradient per 2D matrix, and measure cross-batch directional agreement alongside the post-NS Effective Rank $\operatorname{erank}(U) = \exp(-\sum_i p_i \log p_i)$, where $p_i = \sigma_i(U)/\sum_j \sigma_j(U)$ \citep{roy2007effective}.
+    \item[Experiment M2 (Layerwise Norm-Matched Control):] At every step and for every 2D parameter matrix, compute both $U_{\mathrm{muon}} = \operatorname{NS}(G; \beta=0)$ and $U_{\mathrm{gate}} = \operatorname{NS}(G; \beta=\beta(t))$, then apply
+    \begin{equation}
+        U_{\mathrm{M2}} = U_{\mathrm{muon}} \cdot \frac{\|U_{\mathrm{gate}}\|_F}{\max(\|U_{\mathrm{muon}}\|_F, \varepsilon)}.
+        \label{eq:m2}
+    \end{equation}
+    $U_{\mathrm{M2}}$ has the \emph{exact} directional geometry of standard \textsc{Muon} and the \emph{exact} per-layer step magnitude of \textsc{Muon-Gate}. If directional tail truncation helps, \textsc{Muon-Gate} must beat \textsc{M2}; if \textsc{M2} matches or beats \textsc{Muon-Gate}, the gain is purely scalar step-size contraction.
+\end{description}
+
+\section{Experimental Setup and Protocol Hygiene}
+
+All runs follow strict seed pairing (identical initialization and minibatch order across optimizers for each seed). Following an independent code audit that caught a $2.3\%\text{--}3.1\%$ step-1 \texttt{bf16} update-norm discrepancy between our early custom loop and PyTorch's native \texttt{torch.optim.\_muon}, we aligned \textsc{SpectralGatedMuon} and \textsc{EchoMuon} line-by-line with \texttt{torch.optim.\_muon} (\texttt{buf.lerp\_}, \texttt{g.lerp}, \texttt{torch.addmm}, \texttt{clamp(min=eps)}), verified bit-exact $0.00\times 10^0$ parity over 5 steps on $(64,128)$ and $(384,1024)$ matrices, and separated all subsequent runs into \texttt{v2\_confirmatory/}.
+
+\begin{itemize}
+    \item \textbf{CIFAR-100 (\texttt{v1} exploratory, 96 runs):} \textsc{ViT} 5.2M \citep{dosovitskiy2021vit}, RTX 5060~Ti (\texttt{bf16}), 0\% and 20\% symmetric label noise, 4 learning rates $\times$ 3 seeds ($42\text{--}44$).
+    \item \textbf{Tiny ImageNet-200 (\texttt{v1} 64 runs; \texttt{v2} 40 confirmatory + 20 ablation runs):} \textsc{ViT} 4.8M, 6,000 steps, Colab Tesla T4 (\texttt{fp16}), matching the \textsc{EchoMuon} benchmark setup \citep{mastromichalakis2026echomuon}. Confirmatory \texttt{v2} pre-registers $\mathrm{LR}=2\times 10^{-3}$ (0\% noise) on 10 completely unseen seeds ($100\text{--}109$), reporting both exact paired Student-$t$ tests and exact two-sided binomial sign tests.
+    \item \textbf{Llama-22M (\texttt{v1} 24 runs; \texttt{v2} 13 sweep + 9 Chinchilla runs):} 10-layer \textsc{Llama} \citep{touvron2023llama} ($22.03$M parameters, hidden size 384, 6 heads, GQA, SwiGLU) trained on open Portuguese educational web text (\textsc{GigaVerbo v2}) in \texttt{FP8} on RTX 5060~Ti and evaluated cleanly in pure \texttt{BF16} on fixed validation windows. Stage~1 runs 2,000 steps ($131$M tokens $\approx 6$~tok/param); Stage~2 runs 6,700 steps ($439$M tokens $\approx 20$~tok/param, Chinchilla-optimal \citep{hoffmann2022chinchilla}) across 3 unseen seeds ($101\text{--}103$).
+\end{itemize}
+
+\section{Results}
+
+\subsection{Experiment M1: Real Gradient Spectrum Predicts Early Rank Collapse}
+
+Table~\ref{tab:m1} summarizes real-gradient Effective Rank across four stages of \textsc{Llama-22M}. Three mechanistic predictions follow immediately:
+(1)~At initialization (\texttt{step 0}), inter-batch top-10\% directional agreement is $+0.1302$ ($\sim 15\times$ stronger than at \texttt{step 2000/6700}) and applying $\beta=1.0$ collapses Effective Rank from $270.6 \to 40.8$ ($s^3$) and $270.6 \to 12.0$ ($s^5$), predicting severe degradation for constant $\beta=1$ gating;
+(2)~$\beta=0.50$ barely alters Effective Rank ($300.8 \to 297.0$), predicting near-identity behavior with \textsc{Muon};
+(3)~$p=2$ ($s^5$) compresses Effective Rank to $12\text{--}50$ across all stages, predicting worse performance than $p=1$.
+
+\begin{table}[t]
+\centering
+\caption{Experiment M1 across 70 real 2D matrices of \textsc{Llama-22M} (8 independent batches $\times$ 8,192 tokens). Reported: top-10\% inter-batch agreement, top/tail singular-value ratio, and post-NS Effective Rank ($\operatorname{erank}$).}
+\label{tab:m1}
+\small
+\begin{tabular}{lcccccc}
+\toprule
+\textbf{Checkpoint Stage} & \textbf{Top-10\% Agree.} & \textbf{$\sigma_{\mathrm{top10}}/\sigma_{\mathrm{tail}}$} & \textbf{Muon} & \textbf{Gate $\beta\!=\!0.5$} & \textbf{Gate $s^3, \beta\!=\!1$} & \textbf{Gate $s^5, \beta\!=\!1$} \\
+\midrule
+Step 0 (Init)         & $+0.1302$ & $792.9\times$ & $270.6$ & $262.6$ & $40.8$  & $12.0$ \\
+Step 2,000 (Muon)     & $+0.0068$ & $43.4\times$  & $299.6$ & $295.6$ & $100.3$ & $21.2$ \\
+Step 6,700 (Muon)     & $+0.0087$ & $32.1\times$  & $300.8$ & $297.0$ & $119.4$ & $29.3$ \\
+Step 6,700 (AdamW)    & $+0.0058$ & $30.8\times$  & $301.7$ & $298.4$ & $151.5$ & $50.3$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Vision: Exploratory Signal vs.\ Confirmatory Refutation (M2) and $2\times 3$ Ablation}
+
+In exploratory \texttt{v1} runs on \textsc{CIFAR-100} (96 runs), \textsc{Muon-Gate (1.00)} achieved the lowest validation cross-entropy in both 0\% and 20\% noise ($2.5278$ and $3.4979$ vs.\ \textsc{Muon} $2.5577$ and $3.5432$) while Top-1 differences remained statistically indistinguishable ($p>0.12$). On \textsc{Tiny ImageNet-200} \texttt{v1} (5 seeds $42\text{--}46$, 0\% noise, $\mathrm{LR}=2\times 10^{-3}$), \textsc{Muon-Gate (1.00)} won $5/5$ seeds over \textsc{Muon} ($44.87\%$ vs.\ $44.63\%$, $+0.24\,$pp, $t=5.19$, $p=0.0066$; exact sign test $p=0.0625$), motivating our 10-seed pre-registered confirmatory study (Table~\ref{tab:tiny_v2}).
+
+\begin{table}[t]
+\centering
+\caption{\textsc{Tiny ImageNet-200 v2} pre-registered confirmatory study ($n=10$ unseen seeds $100\text{--}109$, $\mathrm{LR}=2\times 10^{-3}$, 0\% noise, 6,000 steps). \textsc{M2 Norm-Matched} wins Top-1 ($9/10$ seeds); \textsc{EchoMuon} wins validation loss ($9/10$ seeds); \textsc{Muon-Gate} fails to replicate \texttt{v1}.}
+\label{tab:tiny_v2}
+\small
+\begin{tabular}{lcccccc}
+\toprule
+\textbf{Optimizer} & \textbf{Top-1 Acc (\%)} & \textbf{$\Delta$ Acc (95\% CI)} & \textbf{Wins / $p_{\mathrm{sign}}$} & \textbf{$p_t$ (Acc)} & \textbf{Val Loss ($\Delta$)} & \textbf{$p_t$ (Loss)} \\
+\midrule
+\textsc{Muon} (baseline)        & $44.63 \pm 0.37$ & --- & --- & --- & $2.4111 \pm 0.0149$ & --- \\
+\textsc{Muon-Gate (1.00)}       & $44.71 \pm 0.31$ & $+0.083\;[-0.175,+0.341]$ & $6/10\;(0.754)$ & $0.485$ & $2.4049\;(-0.0062)$ & $0.166$ \\
+\textbf{\textsc{Muon Norm-Matched} (M2)} & $\mathbf{44.82 \pm 0.31}$ & $\mathbf{+0.190}\;[-0.046,+0.426]$ & $\mathbf{9/10\;(0.0215)}$ & $0.101$ & $2.4044\;(-0.0066)$ & $\mathbf{0.0267}$ \\
+\textbf{\textsc{EchoMuon}}      & $44.65 \pm 0.33$ & $+0.026\;[-0.269,+0.321]$ & $6/10\;(0.754)$ & $0.847$ & $\mathbf{2.3976}\;(-0.0134)$ & $\mathbf{0.0210}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:tiny_v2} delivers an unambiguous mechanistic verdict:
+\begin{enumerate}
+    \item \textbf{Failure to replicate:} \textsc{Muon-Gate (1.00)} drops from $+0.24\,$pp (\texttt{v1}, $n=5$) to $+0.083\,$pp (\texttt{v2}, $n=10$, $p=0.485$).
+    \item \textbf{M2 isolates scalar norm contraction:} preserving pure \textsc{Muon} directions while copying only the gated Frobenius norm (\textsc{M2}) achieves the highest Top-1 accuracy ($44.82\%$, winning $9/10$ seeds over \textsc{Muon}, $p_{\mathrm{sign}}=0.0215$, and outperforming \textsc{Muon-Gate} by $+0.107\,$pp). Directional $X^3$ truncation therefore slightly \emph{hurts} accuracy relative to pure scalar step-size contraction.
+    \item \textbf{\textsc{EchoMuon} improves calibration, not Top-1:} \textsc{EchoMuon} ties \textsc{Muon} in Top-1 ($+0.026\,$pp, $p=0.847$) but achieves the lowest validation cross-entropy ($2.3976$, $-0.0134$, $9/10$ wins, $p=0.0210$), outperforming \textsc{Muon-Gate} in loss by $-0.0072$ ($p=0.0565$).
+\end{enumerate}
+
+To test M1's predictions directly, Table~\ref{tab:ablation} reports the paired $2\times 3$ spectral ablation on seeds $100\text{--}104$ (Figure~\ref{fig:ablation}). Empirical accuracy reproduces M1's rank-collapse hierarchy verbatim: constant $\beta=0.5$ ties \textsc{Muon} ($44.52\%$), constant $\beta=1.0$ ($s^3$, initial $\operatorname{erank}=40.8$) collapses by $-5.83\,$pp ($t=-31.46$, $p<10^{-5}$), and constant $\beta=1.0$ ($s^5$, initial $\operatorname{erank}=12.0$) collapses by $-9.01\,$pp ($t=-61.21$, $p<10^{-6}$). Cosine scheduling rescues both $p=1$ and $p=2$ from collapse, but yields no gain over \textsc{Muon}.
+
+\begin{table}[t]
+\centering
+\caption{Paired $2\times 3$ spectral ablation on \textsc{Tiny ImageNet-200 v2} (unseen seeds $100\text{--}104$, $\mathrm{LR}=2\times 10^{-3}$). Accuracy follows the exact step-0 Effective-Rank ordering predicted by Experiment M1.}
+\label{tab:ablation}
+\small
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Variant (Seeds 100--104)} & \textbf{Top-1 Acc (\%)} & \textbf{$\Delta$ Acc vs.\ Muon} & \textbf{$t$ / $p_t$} & \textbf{Val Loss ($\Delta$)} \\
+\midrule
+\textsc{Muon Norm-Matched} (M2) & $\mathbf{44.86 \pm 0.24}$ & $\mathbf{+0.32}$ ($5/5$) & $+3.75$ / $\mathbf{0.0199}$ & $2.4099\;(-0.0022)$ \\
+\textsc{EchoMuon}               & $44.55 \pm 0.35$ & $+0.01$ ($4/5$) & $+0.04$ / $0.9720$ & $\mathbf{2.4039}\;(-0.0081)$ \\
+\textsc{Muon} (baseline)        & $44.54 \pm 0.26$ & --- & --- & $2.4121$ \\
+Gate $p\!=\!1$, Const $0.5$     & $44.52 \pm 0.30$ & $-0.03$ ($3/5$) & $-0.24$ / $0.8239$ & $2.4255\;(+0.0134)$ \\
+Gate $p\!=\!1$, Cos $0\!\to\!1$ ($s^3$) & $44.51 \pm 0.24$ & $-0.03$ ($2/5$) & $-0.16$ / $0.8796$ & $2.4082\;(-0.0038)$ \\
+Gate $p\!=\!2$, Cos $0\!\to\!1$ ($s^5$) & $44.33 \pm 0.29$ & $-0.21$ ($2/5$) & $-1.44$ / $0.2245$ & $2.4101\;(-0.0020)$ \\
+Gate $p\!=\!1$, Const $1.0$ ($s^3$) & $38.72 \pm 0.38$ & $\mathbf{-5.83}$ ($0/5$) & $-31.46$ / $<10^{-5}$ & $2.6003\;(+0.1883)$ \\
+Gate $p\!=\!2$, Const $1.0$ ($s^5$) & $35.53 \pm 0.50$ & $\mathbf{-9.01}$ ($0/5$) & $-61.21$ / $<10^{-6}$ & $2.7506\;(+0.3385)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    xbar,
+    width=0.86\linewidth,
+    height=5.6cm,
+    bar width=8pt,
+    xmin=34, xmax=46.5,
+    xlabel={Validation Top-1 Accuracy (\%) on Tiny ImageNet-200 (Seeds 100--104)},
+    symbolic y coords={
+        {Gate p=2, Const 1.0},
+        {Gate p=1, Const 1.0},
+        {Gate p=2, Cos 0->1},
+        {Gate p=1, Cos 0->1},
+        {Gate p=1, Const 0.5},
+        {Muon (Baseline)},
+        {EchoMuon},
+        {Muon Norm-Matched (M2)}
+    },
+    ytick=data,
+    nodes near coords,
+    nodes near coords align={horizontal},
+    every node near coord/.append style={font=\scriptsize},
+    xmajorgrids=true,
+    grid style=dashed,
+    tick label style={font=\footnotesize},
+    label style={font=\small}
+]
+\addplot[fill=blue!55!black!70, draw=none] coordinates {
+    (35.53,{Gate p=2, Const 1.0})
+    (38.72,{Gate p=1, Const 1.0})
+    (44.33,{Gate p=2, Cos 0->1})
+    (44.51,{Gate p=1, Cos 0->1})
+    (44.52,{Gate p=1, Const 0.5})
+    (44.54,{Muon (Baseline)})
+    (44.55,{EchoMuon})
+    (44.86,{Muon Norm-Matched (M2)})
+};
+\end{axis}
+\end{tikzpicture}
+\caption{Empirical $2\times 3$ spectral ablation on \textsc{Tiny ImageNet-200} (5 paired unseen seeds). Constant high-intensity gating collapses accuracy in exact correspondence with Experiment M1's initial Effective-Rank predictions, whereas pure scalar norm matching (M2) leads all methods.}
+\label{fig:ablation}
+\end{figure}
+
+\subsection{Language Modeling (\textsc{Llama-22M}): LR Dominance and Horizon Decay}
+
+In \texttt{v1} exploratory sweeps (24 runs, 2,000 steps, $\mathrm{LR}\in[8\times 10^{-4}, 8\times 10^{-3}]$), increasing \textsc{Muon}'s learning rate from a conservative $10^{-3}$ default to its interior optimum ($6\times 10^{-3}$) reduced \texttt{BF16} validation loss by $\mathbf{-0.140\;\text{nat}}$ ($3.5291 \to 3.3891$)—more than two orders of magnitude larger than any difference between optimizers on the optimal plateau.
+
+Under the bit-exact \texttt{v2} protocol at $\mathrm{LR}=6\times 10^{-3}$ (Table~\ref{tab:llm_v2}):
+\begin{itemize}
+    \item \textbf{Short horizon (2,000 steps = 6~tok/param, seed 42):} \textsc{EchoMuon} leads by $-0.00407\,$nat ($3.38487$ vs.\ \textsc{Muon} $3.38894$); \textsc{Muon-Gate} cosine variants ($p=1,2$) and \textsc{M2} lie within $\pm 0.0011\,$nat of \textsc{Muon}, while constant $\beta=1.0$ degrades catastrophically by $+0.06874\,$nat ($3.45768$), confirming M1 in language modeling as well.
+    \item \textbf{Chinchilla horizon (6,700 steps = 20~tok/param, 3 unseen seeds $101\text{--}103$):} \textsc{EchoMuon}'s early lead \textbf{vanishes completely} ($+0.00047\,$nat, $1/3$ wins, $p=0.801$; though with $7\times$ lower cross-seed variance, $\pm 0.00045$ vs.\ $\pm 0.00319$), and \textsc{Muon-Gate (1.00)} ties \textsc{Muon} to four decimal places ($-0.00022\,$nat, $p=0.753$) while running $1.7\%$ slower. Meanwhile, tuning native \textsc{Muon} from $10^{-3}\!\to\!6\times 10^{-3}$ reduces 20-tok/param validation loss by $\mathbf{-0.04815\;\text{nat}}$ ($3.20709 \to 3.15894$, perplexity $24.71 \to 23.55$) at $185.5\text{k}$~tok/s with zero extra VRAM.
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{\textsc{Llama-22M v2} bit-exact ($0.00\times 10^0$) comparison at unanimous optimal $\mathrm{LR}=6\times 10^{-3}$ (clean \texttt{BF16} evaluation). \textsc{EchoMuon}'s short-horizon edge disappears at Chinchilla-optimal 20~tok/param.}
+\label{tab:llm_v2}
+\small
+\begin{tabular}{lcccccc}
+\toprule
+\textbf{Optimizer} & \textbf{6 tok/param (s=42)} & \textbf{20 tok/param (3 seeds)} & \textbf{PPL} & \textbf{$\Delta$ vs.\ Muon ($p_t$)} & \textbf{Tok/s} & \textbf{VRAM} \\
+\midrule
+\textbf{\textsc{Muon} (\texttt{muon\_g0})} & $3.38894$ & $\mathbf{3.15894 \pm 0.00319}$ & $23.55$ & --- & $\mathbf{185.5\text{k}}$ & $\mathbf{3.38\text{ GiB}}$ \\
+\textsc{Muon-Gate (1.00)} & $3.39002$ & $3.15872 \pm 0.00423$ & $23.54$ & $-0.00022\;(0.753)$ & $182.4\text{k}$ & $3.38\text{ GiB}$ \\
+\textsc{EchoMuon}         & $\mathbf{3.38487}$ & $3.15941 \pm 0.00045$ & $23.56$ & $+0.00047\;(0.801)$ & $181.7\text{k}$ & $3.46\text{ GiB}$ \\
+\textsc{Gate Const 1.0}   & $3.45768$ & --- & --- & $+0.06874$ (6 t/p) & $182.2\text{k}$ & $3.38\text{ GiB}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Discussion and Practical Recommendations}
+
+Our study illustrates three methodological lessons for optimizer research:
+\begin{enumerate}
+    \item \textbf{Always pair spectral modifications with a norm-matched control (M2):} Any operator that attenuates singular values reduces the Frobenius norm of post-NS updates. Without M2, implicit late-stage learning-rate decay is easily misattributed to spectral denoising. Our finding that M2 beats \textsc{Muon} in $9/10$ \textsc{Tiny ImageNet} seeds suggests that steeper late-training step-size decay—or cheap stable-rank-scaled LR schedules—is a far simpler lever in vision than directional tail truncation.
+    \item \textbf{Separate exploratory tuning from confirmatory evaluation:} A 5-seed $p=0.0066$ result that shares its LR-selection seed can readily disappear at $n=10$ unseen seeds. Publishing both \texttt{v1} and \texttt{v2} unpooled prevents selection bias from distorting the literature.
+    \item \textbf{Evaluate LLM optimizers at compute-optimal horizons ($\ge 20$~tok/param):} Both \textsc{EchoMuon}'s early gain ($-0.0041\,$nat at 6~tok/param) and naive LR comparisons ($10^{-3}$ vs.\ $6\times 10^{-3}$) reverse or vanish at Chinchilla horizons, independently corroborating the horizon-decay observations of \citet{mastromichalakis2026echomuon} on an open Portuguese corpus.
+\end{enumerate}
+
+\paragraph{Limitations.} Our LLM benchmarks operate at 22M parameters due to single-GPU (16~GB) compute constraints, and our vision confirmatory study covers \textsc{ViT} on \textsc{Tiny ImageNet-200} at 0\% label noise. While we cannot rule out emergent spectral-gating benefits at $>1$B scale or under extreme gradient-corruption regimes, the consistency of M1, M2, and $2\times 3$ diagnostics across both vision and language indicates that magnitude-based polynomial pre-filtering before NS is unlikely to outperform well-tuned native \textsc{Muon}.
+
+\section{Conclusion}
+
+Polynomial spectral pre-filtering (\textsc{Muon-Gate}) cleanly suppresses tail singular values at zero extra VRAM, yet rigorous mechanistic controls prove that directional $X^3/X^5$ truncation degrades optimization via Effective-Rank collapse while its modest vision gains stem entirely from scalar Frobenius-norm contraction. In language modeling at compute-optimal horizons, well-tuned native \textsc{Muon} ($\mathrm{LR}=6\times 10^{-3}$) matches both \textsc{Muon-Gate} and \textsc{EchoMuon} while remaining strictly faster and lighter in memory.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}

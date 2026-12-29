@@ -1,0 +1,302 @@
+{
+  "benchmark": "tiny_imagenet_vit_4.8m",
+  "device": "Tesla T4",
+  "amp": "fp16",
+  "steps": 6000,
+  "batch_size": 128,
+  "adam_lr": 0.002,
+  "gate_every": 25,
+  "best_lr_by_noise_method": {
+    "noise=0.0": {}
+  },
+  "summary": {
+    "noise=0.0": {
+      "muon_gate_const50": {
+        "best_lr": 0.002,
+        "n_seeds": 5,
+        "mean_acc": 44.52,
+        "std_acc": 0.3,
+        "mean_loss": 2.4255,
+        "std_loss": 0.0149,
+        "mean_elapsed_s": 299.8,
+        "per_seed_acc": [
+          44.88,
+          44.66,
+          44.62,
+          44.13,
+          44.29
+        ]
+      },
+      "muon_gate_const100": {
+        "best_lr": 0.002,
+        "n_seeds": 5,
+        "mean_acc": 38.72,
+        "std_acc": 0.38,
+        "mean_loss": 2.6003,
+        "std_loss": 0.0114,
+        "mean_elapsed_s": 298.2,
+        "per_seed_acc": [
+          38.55,
+          39.15,
+          38.61,
+          38.23,
+          39.04
+        ]
+      },
+      "muon_gate_p2_cos": {
+        "best_lr": 0.002,
+        "n_seeds": 5,
+        "mean_acc": 44.33,
+        "std_acc": 0.29,
+        "mean_loss": 2.4101,
+        "std_loss": 0.0194,
+        "mean_elapsed_s": 300.5,
+        "per_seed_acc": [
+          44.49,
+          44.21,
+          44.44,
+          44.62,
+          43.88
+        ]
+      },
+      "muon_gate_p2_const100": {
+        "best_lr": 0.002,
+        "n_seeds": 5,
+        "mean_acc": 35.53,
+        "std_acc": 0.5,
+        "mean_loss": 2.7506,
+        "std_loss": 0.0119,
+        "mean_elapsed_s": 301.7,
+        "per_seed_acc": [
+          36.07,
+          35.98,
+          35.52,
+          34.93,
+          35.16
+        ]
+      }
+    }
+  },
+  "runs": [
+    {
+      "method": "muon_gate_const50",
+      "noise": 0.0,
+      "lr": 0.002,
+      "seed": 100,
+      "steps": 6000,
+      "val_acc": 44.88,
+      "val_loss": 2.4169,
+      "elapsed_s": 303.0,
+      "peak_vram_gib": 1.78
+    },
+    {
+      "method": "muon_gate_const50",
+      "noise": 0.0,
+      "lr": 0.002,
+      "seed": 101,
+      "steps": 6000,
+      "val_acc": 44.66,
+      "val_loss": 2.4357,
+      "elapsed_s": 299.3,
+      "peak_vram_gib": 1.78
+    },
+    {
+      "method": "muon_gate_const50",
+      "noise": 0.0,
+      "lr": 0.002,
+      "seed": 102,
+      "steps": 6000,
+      "val_acc": 44.62,
+      "val_loss": 2.4045,
+      "elapsed_s": 298.5,
+      "peak_vram_gib": 1.78
+    },
+    {
+      "method": "muon_gate_const50",
+      "noise": 0.0,
+      "lr": 0.002,
+      "seed": 103,
+      "steps": 6000,
+      "val_acc": 44.13,
+      "val_loss": 2.4288,
+      "elapsed_s": 298.6,
+      "peak_vram_gib": 1.78
+    },
+    {
+      "method": "muon_gate_const50",
+      "noise": 0.0,
+      "lr": 0.002,
+      "seed": 104,
+      "steps": 6000,
+      "val_acc": 44.29,
+      "val_loss": 2.4416,
+      "elapsed_s": 299.4,
+      "peak_vram_gib": 1.78
+    },
+    {
+      "method": "muon_gate_const100",
+      "noise": 0.0,
+      "lr": 0.002,
+      "seed": 100,
+      "steps": 6000,
+      "val_acc": 38.55,
+      "val_loss": 2.5948,
+      "elapsed_s": 298.1,
+      "peak_vram_gib": 1.78
+    },
+    {
+      "method": "muon_gate_const100",
+      "noise": 0.0,
+      "lr": 0.002,
+      "seed": 101,
+      "steps": 6000,
+      "val_acc": 39.15,
+      "val_loss": 2.5841,
+      "elapsed_s": 298.4,
+      "peak_vram_gib": 1.78
+    },
+    {
+      "method": "muon_gate_const100",
+      "noise": 0.0,
+      "lr": 0.002,
+      "seed": 102,
+      "steps": 6000,
+      "val_acc": 38.61,
+      "val_loss": 2.6081,
+      "elapsed_s": 298.3,
+      "peak_vram_gib": 1.78
+    },
+    {
+      "method": "muon_gate_const100",
+      "noise": 0.0,
+      "lr": 0.002,
+      "seed": 103,
+      "steps": 6000,
+      "val_acc": 38.23,
+      "val_loss": 2.6131,
+      "elapsed_s": 297.9,
+      "peak_vram_gib": 1.78
+    },
+    {
+      "method": "muon_gate_const100",
+      "noise": 0.0,
+      "lr": 0.002,
+      "seed": 104,
+      "steps": 6000,
+      "val_acc": 39.04,
+      "val_loss": 2.6015,
+      "elapsed_s": 298.3,
+      "peak_vram_gib": 1.78
+    },
+    {
+      "method": "muon_gate_p2_cos",
+      "noise": 0.0,
+      "lr": 0.002,
+      "seed": 100,
+      "steps": 6000,
+      "val_acc": 44.49,
+      "val_loss": 2.3962,
+      "elapsed_s": 300.9,
+      "peak_vram_gib": 1.78
+    },
+    {
+      "method": "muon_gate_p2_cos",
+      "noise": 0.0,
+      "lr": 0.002,
+      "seed": 101,
+      "steps": 6000,
+      "val_acc": 44.21,
+      "val_loss": 2.4365,
+      "elapsed_s": 300.6,
+      "peak_vram_gib": 1.78
+    },
+    {
+      "method": "muon_gate_p2_cos",
+      "noise": 0.0,
+      "lr": 0.002,
+      "seed": 102,
+      "steps": 6000,
+      "val_acc": 44.44,
+      "val_loss": 2.3924,
+      "elapsed_s": 300.4,
+      "peak_vram_gib": 1.78
+    },
+    {
+      "method": "muon_gate_p2_cos",
+      "noise": 0.0,
+      "lr": 0.002,
+      "seed": 103,
+      "steps": 6000,
+      "val_acc": 44.62,
+      "val_loss": 2.4008,
+      "elapsed_s": 300.4,
+      "peak_vram_gib": 1.78
+    },
+    {
+      "method": "muon_gate_p2_cos",
+      "noise": 0.0,
+      "lr": 0.002,
+      "seed": 104,
+      "steps": 6000,
+      "val_acc": 43.88,
+      "val_loss": 2.4246,
+      "elapsed_s": 300.3,
+      "peak_vram_gib": 1.78
+    },
+    {
+      "method": "muon_gate_p2_const100",
+      "noise": 0.0,
+      "lr": 0.002,
+      "seed": 100,
+      "steps": 6000,
+      "val_acc": 36.07,
+      "val_loss": 2.742,
+      "elapsed_s": 301.1,
+      "peak_vram_gib": 1.78
+    },
+    {
+      "method": "muon_gate_p2_const100",
+      "noise": 0.0,
+      "lr": 0.002,
+      "seed": 101,
+      "steps": 6000,
+      "val_acc": 35.98,
+      "val_loss": 2.7387,
+      "elapsed_s": 301.5,
+      "peak_vram_gib": 1.78
+    },
+    {
+      "method": "muon_gate_p2_const100",
+      "noise": 0.0,
+      "lr": 0.002,
+      "seed": 102,
+      "steps": 6000,
+      "val_acc": 35.52,
+      "val_loss": 2.7473,
+      "elapsed_s": 301.3,
+      "peak_vram_gib": 1.78
+    },
+    {
+      "method": "muon_gate_p2_const100",
+      "noise": 0.0,
+      "lr": 0.002,
+      "seed": 103,
+      "steps": 6000,
+      "val_acc": 34.93,
+      "val_loss": 2.7571,
+      "elapsed_s": 302.4,
+      "peak_vram_gib": 1.78
+    },
+    {
+      "method": "muon_gate_p2_const100",
+      "noise": 0.0,
+      "lr": 0.002,
+      "seed": 104,
+      "steps": 6000,
+      "val_acc": 35.16,
+      "val_loss": 2.7679,
+      "elapsed_s": 302.3,
+      "peak_vram_gib": 1.78
+    }
+  ]
+}

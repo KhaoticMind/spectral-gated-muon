@@ -1,0 +1,95 @@
+{
+  "experiment": "M1_gradient_spectrum_snr",
+  "checkpoint": "checkpoints/experiments/muon_fp8/best.pt",
+  "tokens_per_batch": 8192,
+  "num_batches": 8,
+  "num_2d_matrices": 70,
+  "elapsed_s": 48.1,
+  "cross_batch_singular_agreement_overall": {
+    "top_10pct": 0.0087,
+    "p10_25pct": 0.0021,
+    "p25_50pct": 0.0006,
+    "p50_75pct": 0.001,
+    "tail_25pct": -0.0415,
+    "sigma_ratio_top10_vs_tail25": 32.0706
+  },
+  "cross_batch_singular_agreement_by_proj": {
+    "down_proj": {
+      "top_10pct": 0.0079,
+      "p10_25pct": 0.0035,
+      "p25_50pct": 0.0013,
+      "p50_75pct": 0.0007,
+      "tail_25pct": -0.0002,
+      "sigma_ratio_top10_vs_tail25": 6.8893
+    },
+    "gate_proj": {
+      "top_10pct": 0.004,
+      "p10_25pct": 0.0027,
+      "p25_50pct": 0.0009,
+      "p50_75pct": -0.0006,
+      "tail_25pct": 0.002,
+      "sigma_ratio_top10_vs_tail25": 8.8327
+    },
+    "k_proj": {
+      "top_10pct": 0.0089,
+      "p10_25pct": 0.0003,
+      "p25_50pct": 0.0002,
+      "p50_75pct": -0.0022,
+      "tail_25pct": -0.002,
+      "sigma_ratio_top10_vs_tail25": 18.4396
+    },
+    "o_proj": {
+      "top_10pct": 0.0128,
+      "p10_25pct": 0.0031,
+      "p25_50pct": 0.0006,
+      "p50_75pct": -0.0012,
+      "tail_25pct": -0.3336,
+      "sigma_ratio_top10_vs_tail25": 91.9584
+    },
+    "q_proj": {
+      "top_10pct": 0.0024,
+      "p10_25pct": -0.0007,
+      "p25_50pct": -0.0016,
+      "p50_75pct": 0.0066,
+      "tail_25pct": 0.0469,
+      "sigma_ratio_top10_vs_tail25": 70.0235
+    },
+    "up_proj": {
+      "top_10pct": 0.0049,
+      "p10_25pct": 0.0018,
+      "p25_50pct": 0.0018,
+      "p50_75pct": 0.0007,
+      "tail_25pct": 0.0015,
+      "sigma_ratio_top10_vs_tail25": 9.1032
+    },
+    "v_proj": {
+      "top_10pct": 0.0204,
+      "p10_25pct": 0.0038,
+      "p25_50pct": 0.0012,
+      "p50_75pct": 0.0027,
+      "tail_25pct": -0.0052,
+      "sigma_ratio_top10_vs_tail25": 19.2478
+    }
+  },
+  "oracle_alignment_single_batch": {
+    "raw_grad_sgd": 0.02934,
+    "muon_g0": 0.00492,
+    "muon_gate_g50_p1": 0.00445,
+    "muon_gate_g100_p1": 0.01293,
+    "muon_gate_g100_p2": 0.02673
+  },
+  "oracle_alignment_ema_momentum": {
+    "raw_grad_sgd": 0.02431,
+    "muon_g0": 0.00326,
+    "muon_gate_g50_p1": 0.00323,
+    "muon_gate_g100_p1": 0.00943,
+    "muon_gate_g100_p2": 0.02206
+  },
+  "effective_rank_ema": {
+    "raw_grad_sgd": 188.8,
+    "muon_g0": 300.8,
+    "muon_gate_g50_p1": 297.0,
+    "muon_gate_g100_p1": 119.4,
+    "muon_gate_g100_p2": 29.3
+  }
+}
